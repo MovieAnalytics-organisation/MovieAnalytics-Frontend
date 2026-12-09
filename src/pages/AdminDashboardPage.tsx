@@ -23,7 +23,7 @@ export default function AdminDashboardPage() {
   useEffect(() => {
     void Promise.resolve().then(refresh);
     const interval = window.setInterval(() => { void refresh(); }, 15000);
-    return () => window.clearInterval(interval);
+    return () => { window.clearTimeout(initial); window.clearInterval(interval); };
   }, [refresh]);
 
   const byDay = useMemo(() => {
