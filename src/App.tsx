@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router';
 import DashboardPage from './pages/DashboardPage';
+import AdminPage from './pages/AdminPage';
+import AdminMoviesPage from './pages/AdminMoviesPage';
 import CataloguePage from './pages/CataloguePage';
 import MovieDetailPage from './pages/MovieDetailPage';
 import LoginPage from './pages/LoginPage';
@@ -48,6 +50,8 @@ function Navigation() {
       <nav className="nav-links">
         <NavLink to="/" end>Tableau de bord</NavLink>
         <NavLink to="/catalogue">Catalogue</NavLink>
+        {isAdmin && <NavLink to="/admin">Administration</NavLink>}
+
         <NavLink to="/credits">Crédits</NavLink>
         {profile?.role === 'admin' && <NavLink to="/admin">Administration</NavLink>}
       </nav>
@@ -98,6 +102,8 @@ export default function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/credits" element={<CreditsPage />} />
+        <Route path="/admin" element={<AdminPage />} />
+        <Route path="/admin/films" element={<AdminMoviesPage />} />
         <Route path="/admin" element={<RequireAdmin />} />
         <Route path="*" element={<main><h2>Page introuvable</h2><Link to="/">Accueil</Link></main>} />
       </Routes>
