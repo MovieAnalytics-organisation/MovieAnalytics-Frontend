@@ -21,7 +21,7 @@ export default function AdminDashboardPage() {
     finally { setLoading(false); }
   }, []);
   useEffect(() => {
-    void refresh();
+    void Promise.resolve().then(refresh);
     const interval = window.setInterval(() => { void refresh(); }, 15000);
     return () => window.clearInterval(interval);
   }, [refresh]);
