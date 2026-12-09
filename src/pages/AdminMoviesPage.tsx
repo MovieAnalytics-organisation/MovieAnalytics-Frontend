@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { apiRequest, obtenirToken } from '../services/api';
 import type { Movie, Paginated } from '../services/types';
@@ -82,7 +83,7 @@ export default function AdminMoviesPage() {
   }
   function resetForm() { setEditing(null); setForm(empty); }
 
-  async function submit(event: React.SubmitEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(''); setMessage(''); setBusy(true);
     const body: Record<string, string | number | string[]> = { title: form.title.trim() };
