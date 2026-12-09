@@ -16,6 +16,13 @@ const options: ChartOptions<'bar'> = {
   scales: { x: { ticks: { color: '#c1cede' } }, y: { beginAtZero: true, ticks: { color: '#c1cede' } } },
 };
 
+const lineOptions: ChartOptions<'line'> = {
+  responsive: true,
+  maintainAspectRatio: false,
+  plugins: { legend: { labels: { color: '#d9e6f1' } } },
+  scales: { x: { ticks: { color: '#c1cede' } }, y: { beginAtZero: true, ticks: { color: '#c1cede' } } },
+};
+
 type Status = 'all' | 'running' | 'succeeded' | 'failed';
 const number = (value: number | null | undefined) =>
   typeof value === 'number' ? value.toLocaleString('fr-CA') : '—';
@@ -145,7 +152,7 @@ export default function AdminPage() {
       <p className="admin-meta">Réussites : {number(stats?.successRuns)} · Échecs : {number(stats?.failedRuns)} · Dernière exécution : {formatDate(stats?.lastRun?.startedAt)}.</p>
       <section className="admin-charts" aria-label="Graphiques de suivi">
         <article className="admin-card"><h2>Réussites et échecs par jour</h2><p>Sur la page de l'historique actuellement chargée.</p><div className="admin-chart">{daily.length ? <Bar data={throughput} options={options} /> : <p>Aucune exécution.</p>}</div></article>
-        <article className="admin-card"><h2>Durée des traitements</h2><p>Évolution des durées des exécutions terminées.</p><div className="admin-chart">{completed.length ? <Line data={durations} options={{ responsive: true, maintainAspectRatio: false, scales: options.scales, plugins: options.plugins }} /> : <p>Aucune durée disponible.</p>}</div></article>
+        <article className="admin-card"><h2>Durée des traitements</h2><p>Évolution des durées des exécutions terminées.</p><div className="admin-chart">{completed.length ? <Line data={durations} options={lineOptions} /> : <p>Aucune durée disponible.</p>}</div></article>
         <article className="admin-card"><h2>Volumes traités</h2><p>Collectés, insérés, modifiés et rejetés (si Python fournit les compteurs).</p><div className="admin-chart">{volumeRuns.length ? <Bar data={volumes} options={options} /> : <p>Aucun compteur transmis par Python.</p>}</div></article>
       </section>
       <section className="admin-card">
