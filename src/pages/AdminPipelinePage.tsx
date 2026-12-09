@@ -20,7 +20,7 @@ export default function AdminPipelinePage() {
   }, [page]);
 
   useEffect(() => {
-    void reload();
+    void Promise.resolve().then(reload);
     const interval = window.setInterval(() => { void reload(); }, 5000);
     return () => window.clearInterval(interval);
   }, [reload]);
