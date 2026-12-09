@@ -1,52 +1,56 @@
 
+import { useState } from 'react';
 import { Link } from 'react-router';
 
-const kpis = [
-  {
-    title: 'Films analysés',
-    icon: '🎥',
-    description: 'Nombre total de films',
-  },
-  {
-    title: 'Note moyenne',
-    icon: '⭐',
-    description: 'Moyenne des évaluations',
-  },
-  {
-    title: 'Genre dominant',
-    icon: '🏆',
-    description: 'Genre le plus représenté',
-  },
-];
+import KpiSection from '../components/KpiSection';
 
-const analyses = [
-  {
-    title: 'Les genres les plus représentés',
-    description:
-      'Découvrez les genres qui comptent le plus de films dans notre catalogue.',
-  },
-  {
-    title: 'Les langues des films les mieux notés',
-    description:
-      'Explorez les langues originales des films les mieux évalués.',
-  },
-  {
-    title: 'Les genres les mieux notés',
-    description:
-      'Comparez les notes moyennes des différents genres de cinéma.',
-  },
-  {
-    title: 'Popularité et qualité des films',
-    description:
-      'Les films les plus populaires sont-ils aussi les mieux notés ?',
-  },
-];
+import {
+  GraphiqueQ1,
+  GraphiqueQ3,
+} from '../components/GraphiquesQ1Q3';
+
+import {
+  GraphiqueQ2,
+  GraphiqueQ4,
+} from '../components/GraphiquesQ2Q4';
+
+import {
+  filmsExemples,
+  genres,
+  langues,
+} from '../data/filmsExemples';
 
 export default function DashboardPage() {
+  const [genre, setGenre] = useState('Tous');
+  const [langue, setLangue] = useState('Toutes');
+  const [minVotes, setMinVotes] = useState(0);
+
+  // Appliquer les filtres
+  const filmsFiltres = filmsExemples.filter((film) => {
+    if (genre !== 'Tous' && film.genre !== genre) {
+      return false;
+    }
+
+    if (langue !== 'Toutes' && film.langue !== langue) {
+      return false;
+    }
+
+    if (film.nombreVotes < minVotes) {
+      return false;
+    }
+
+    return true;
+  });
+
+  function reinitialiserFiltres() {
+    setGenre('Tous');
+    setLangue('Toutes');
+    setMinVotes(0);
+  }
+
   return (
     <main className="dashboard">
-
-      {/* Section d'accueil */}
+      {/* Accueil */}
       <section className="hero">
         <span className="eyebrow">MOVIEANALYTICS</span>
 
@@ -57,9 +61,9 @@ export default function DashboardPage() {
         </h1>
 
         <p>
-            Découvrez le cinéma autrement ! Explorez des milliers de films,
-            comparez les notes et les genres, et plongez dans les tendances
-            qui passionnent les cinéphiles.
+          Découvrez le cinéma autrement ! Explorez des milliers
+          de films, comparez les notes et les genres, et plongez
+          dans les tendances qui passionnent les cinéphiles.
         </p>
 
         <div className="hero-actions">
@@ -73,7 +77,7 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      {/* Indicateurs clés */}
+      {/* KPI */}
       <section className="dashboard-section">
         <div className="section-heading">
           <div>
@@ -86,28 +90,11 @@ export default function DashboardPage() {
           </span>
         </div>
 
-        <div className="kpi-grid">
-          {kpis.map((kpi) => (
-            <article className="kpi-card" key={kpi.title}>
-              <span className="kpi-icon">
-                {kpi.icon}
-              </span>
-
-              <h3>{kpi.title}</h3>
-
-              <div className="kpi-value">—</div>
-
-              <p>{kpi.description}</p>
-            </article>
-          ))}
-        </div>
+        <KpiSection films={filmsFiltres} />
       </section>
 
-      {/* Graphiques et statistiques */}
-      <section
-        id="analyses"
-        className="dashboard-section"
-      >
+      {/* Graphiques */}
+      <section id="analyses" className="dashboard-section">
         <div className="section-heading">
           <div>
             <h2>Explorez les tendances du cinéma</h2>
@@ -118,25 +105,129 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        <div className="charts-grid">
-          {analyses.map((analyse) => (
-            <article
-              className="chart-card"
-              key={analyse.title}
+        {/* Filtres */}
+        <div className="filtres">
+          <label htmlFor="filtre-genre">
+            Genre
+            <select
+              id="filtre-genre"
+              value={genre}
+              onChange={(event) => setGenre(event.target.value)}
             >
-              <div className="chart-card-header">
-                <h3>{analyse.title}</h3>
-              </div>
+              <option value="Tous">Tous les genres</option>
 
-              <p>{analyse.description}</p>
+              {genres.map((nom) => (
+                <option key={nom} value={nom}>
+                  {nom}
+                </option>
+              ))}
+            </select>
+          </label>
 
-              <div
-                className="chart-placeholder"
-                aria-hidden="true"
-              />
-            </article>
-          ))}
+          <label htmlFor="filtre-langue">
+            Langue
+            <select
+              id="filtre-langue"
+              value={langue}
+              onChange={(event) => setLangue(event.target.value)}
+            >
+              <option value="Toutes">Toutes les langues</option>
+
+              {langues.map((nom) => (
+                <option key={nom} value={nom}>
+                  {nom}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label htmlFor="filtre-votes">
+            Nombre minimal de votes
+            <select
+              id="filtre-votes"
+              value={minVotes}
+              onChange={(event) =>
+                setMinVotes(Number(event.target.value))
+              }
+            >
+              <option value={0}>Tous les votes</option>
+              <option value={100}>100 votes</option>
+              <option value={500}>500 votes</option>
+              <option value={1000}>1 000 votes</option>
+            </select>
+          </label>
+
+          <button
+            type="button"
+            className="bouton-reinitialiser"
+            onClick={reinitialiserFiltres}
+          >
+            Réinitialiser
+          </button>
         </div>
+
+        <p className="resultat-filtres">
+          {filmsFiltres.length} film(s) correspondent aux filtres.
+          Données de démonstration.
+        </p>
+
+        {filmsFiltres.length === 0 ? (
+          <p className="message-vide">
+            Aucun film ne correspond à ces filtres.
+            Essayez de modifier vos critères.
+          </p>
+        ) : (
+          <div className="charts-grid">
+            {/* Q1 */}
+            <article className="chart-card">
+              <h3>Les genres les plus représentés</h3>
+              <p>
+                Nombre de films par genre.
+              </p>
+              <span className="section-tag">
+                Données de démonstration
+              </span>
+              <GraphiqueQ1 films={filmsFiltres} />
+            </article>
+
+            {/* Q2 */}
+            <article className="chart-card">
+              <h3>Les langues des films les mieux notés</h3>
+              <p>
+                Notes moyennes selon la langue originale.
+              </p>
+              <span className="section-tag">
+                Données de démonstration
+              </span>
+              <GraphiqueQ2 films={filmsFiltres} />
+            </article>
+
+            {/* Q3 */}
+            <article className="chart-card">
+              <h3>Les genres les mieux notés</h3>
+              <p>
+                Notes moyennes par genre comparées
+                à la moyenne de référence.
+              </p>
+              <span className="section-tag">
+                Données de démonstration
+              </span>
+              <GraphiqueQ3 films={filmsFiltres} />
+            </article>
+
+            {/* Q4 */}
+            <article className="chart-card">
+              <h3>Popularité et qualité des films</h3>
+              <p>
+                Relation entre popularité et note moyenne.
+              </p>
+              <span className="section-tag">
+                Données de démonstration
+              </span>
+              <GraphiqueQ4 films={filmsFiltres} />
+            </article>
+          </div>
+        )}
       </section>
     </main>
   );

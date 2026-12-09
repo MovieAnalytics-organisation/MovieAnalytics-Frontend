@@ -287,4 +287,74 @@
   .simple-pagination {
     gap: 10px;
   }
+
+
+/* Tableau du catalogue */
+
+.catalogue-demo-label {
+  display: inline-block;
+  padding: 8px 12px;
+  background: rgba(32, 201, 176, 0.1);
+  color: #20c9b0 !important;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.catalogue-infos {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 20px 0;
+}
+
+.catalogue-table-container {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid #2b3a50;
+  border-radius: 12px;
+}
+
+.catalogue-table {
+  width: 100%;
+  min-width: 750px;
+  border-collapse: collapse;
+  background: #1b283b;
+}
+
+.catalogue-table th,
+.catalogue-table td {
+  padding: 16px;
+  text-align: left;
+  border-bottom: 1px solid #2b3a50;
+}
+
+.catalogue-table th {
+  color: #20c9b0;
+  background: #151e2e;
+  font-size: 14px;
+}
+
+.catalogue-table td {
+  color: #f1f5f9;
+  font-size: 14px;
+}
+
+.catalogue-table tbody tr:hover {
+  background: #263850;
+}
+
+.catalogue-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.catalogue-titre {
+  font-weight: 700;
+}
+
+.catalogue-indisponible {
+  color: #94a3b8;
+  font-size: 13px;
+}
+
 }

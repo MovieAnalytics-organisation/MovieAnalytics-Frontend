@@ -321,4 +321,152 @@ main {
     align-items: flex-start;
     flex-direction: column;
   }
+
+
+/* Filtres du tableau de bord */
+
+.filtres {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px;
+  padding: 20px;
+  margin-bottom: 20px;
+  background: #1b283b;
+  border: 1px solid #2b3a50;
+  border-radius: 12px;
+}
+
+.filtres label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #aebdd2;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.filtres select {
+  min-width: 170px;
+  padding: 11px 12px;
+  border: 1px solid #40516a;
+  border-radius: 8px;
+  background: #101624;
+  color: #f1f5f9;
+  font-family: inherit;
+  font-size: 14px;
+}
+
+.bouton-reinitialiser {
+  padding: 11px 16px;
+  background: #20c9b0;
+  color: #101624;
+  border: none;
+  border-radius: 8px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.bouton-reinitialiser:hover {
+  background: #56dfcb;
+}
+
+.resultat-filtres {
+  color: #aebdd2;
+  font-size: 14px;
+  margin-bottom: 20px;
+}
+
+.message-vide {
+  background: #1b283b;
+  color: #aebdd2;
+  border-radius: 12px;
+  padding: 30px;
+  text-align: center;
+}
+
+/* Page détail d'un film */
+
+.simple-page.detail-film-page {
+  max-width: 1100px;
+}
+
+.detail-film-page > a {
+  display: inline-block;
+  margin-bottom: 24px;
+}
+
+.detail-film-layout {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  gap: 35px;
+  margin-top: 20px;
+  padding: 30px;
+  background: #1b283b;
+  border: 1px solid #2b3a50;
+  border-radius: 16px;
+}
+
+.detail-film-image img {
+  width: 100%;
+  border-radius: 12px;
+}
+
+.detail-film-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  background: #263850;
+  border-radius: 12px;
+  font-size: 70px;
+}
+
+.detail-film-info h1 {
+  font-size: 32px;
+  margin-bottom: 20px;
+}
+
+.detail-film-info h2 {
+  font-size: 20px;
+  color: #20c9b0;
+  margin-top: 28px;
+}
+
+.detail-film-genres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.detail-film-genre {
+  padding: 8px 14px;
+  background: rgba(32, 201, 176, 0.12);
+  color: #20c9b0;
+  border-radius: 20px;
+  font-size: 13px;
+}
+
+.detail-film-info p {
+  line-height: 1.7;
+}
+
+.detail-film-source {
+  margin-top: 30px;
+  font-size: 13px;
+  color: #94a3b8;
+}
+
+@media (max-width: 700px) {
+  .detail-film-layout {
+    grid-template-columns: 1fr;
+    padding: 20px;
+  }
+
+  .detail-film-image {
+    max-width: 300px;
+  }
+}
+
 }
