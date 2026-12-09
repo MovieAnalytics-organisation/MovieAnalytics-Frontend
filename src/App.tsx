@@ -3,6 +3,7 @@ import { BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation, use
 import DashboardPage from './pages/DashboardPage';
 import AdminPage from './pages/AdminPage';
 import AdminMoviesPage from './pages/AdminMoviesPage';
+import AdminMoviesPage from './pages/AdminMoviesPage';
 import CataloguePage from './pages/CataloguePage';
 import MovieDetailPage from './pages/MovieDetailPage';
 import LoginPage from './pages/LoginPage';
@@ -12,7 +13,7 @@ import AdminPage from './pages/AdminPage';
 import { apiRequest, obtenirToken, supprimerToken } from './services/api';
 import type { CurrentUser } from './services/api';
 import './pages/pages.css';
-import './pages/admin.css';
+import './pages/AdminPage.css';
 
 function Navigation() {
   const navigate = useNavigate();
@@ -105,6 +106,8 @@ export default function App() {
         <Route path="/admin" element={<AdminPage />} />
         <Route path="/admin/films" element={<AdminMoviesPage />} />
         <Route path="/admin" element={<RequireAdmin />} />
+        <Route path="/admin/pipeline" element={<RequireAdmin />} />
+        <Route path="/admin/films" element={<AdminMoviesPage />} />
         <Route path="*" element={<main><h2>Page introuvable</h2><Link to="/">Accueil</Link></main>} />
       </Routes>
     </BrowserRouter>
