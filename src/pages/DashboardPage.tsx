@@ -1,131 +1,82 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import {
-  Chart as ChartJS, CategoryScale, LinearScale, BarElement, PointElement,
-  Tooltip, Legend, Title,
-} from 'chart.js';
-import type { ChartOptions } from 'chart.js';
 import { Bar, Scatter } from 'react-chartjs-2';
+import { Chart as ChartJS, CategoryScale, LinearScale, BarElement, PointElement, Tooltip, Legend } from 'chart.js';
 import { apiRequest } from '../services/api';
+import { formatDate, apiError } from '../services/types';
+import type { FilmKpis, GenreStats, LanguageStats, PopularityStats } from '../services/types';
 
-ChartJS.register(CategoryScale, LinearScale, BarElement, PointElement, Tooltip, Legend, Title);
-
-type Kpis = {
-  totalMovies: number; ratedMovies: number; averageRating: number | null;
-  mostRepresentedGenre: string | null; topRatedLanguage: string | null;
-  updatedAt?: string; parameters?: { minVotes?: number; minRating?: number };
-};
-type Genre = { genre: string; movieCount: number; averageRating: number | null; ratedMovieCount: number; minVotes: number };
-type Language = { language: string; movieCount: number; wellRatedCount: number; percentage: number };
-type Popularity = {
-  minVotes: number; correlation: { pearson: number | null; spearman: number | null; n: number };
-  data: Array<{ tmdbId: number; title: string; popularity: number; voteAverage: number }>;
-  updatedAt?: string;
-};
-type DataResponse<T> = { data: T; updatedAt?: string };
-const baseOptions = {
-  responsive: true, maintainAspectRatio: false,
-  plugins: { legend: { labels: { color: '#e2e8f0' } } },
-  scales: {
-    x: { ticks: { color: '#aebdd2' } },
-    y: { beginAtZero: true, ticks: { color: '#aebdd2' } },
-  },
-} satisfies ChartOptions<'bar'>;
+ChartJS.register(CategoryScale, LinearScale, BarElement, PointElement, Tooltip, Legend);
+const chartOptions = { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#e2e8f0' } } }, scales: { x: { ticks: { color: '#94a3b8' } }, y: { beginAtZero: true, ticks: { color: '#94a3b8' } } } };
+const barColors = ['#20c9b0', '#6792e8'];
 
 export default function DashboardPage() {
-  const [kpis, setKpis] = useState<Kpis | null>(null);
-  const [genres, setGenres] = useState<Genre[]>([]);
-  const [languages, setLanguages] = useState<Language[]>([]);
-  const [popularity, setPopularity] = useState<Popularity | null>(null);
-  const [genre, setGenre] = useState('');
-  const [langue, setLangue] = useState('');
+  const [kpis, setKpis] = useState<FilmKpis | null>(null);
+  const [genres, setGenres] = useState<GenreStats[]>([]);
+  const [languages, setLanguages] = useState<LanguageStats[]>([]);
+  const [popularity, setPopularity] = useState<PopularityStats | null>(null);
+  const [genreFilter, setGenreFilter] = useState('');
+  const [minMovies, setMinMovies] = useState(100);
+  const [languageSort, setLanguageSort] = useState('wellRatedCount');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [chartError, setChartError] = useState('');
 
   useEffect(() => {
     let active = true;
-    async function load() {
-      setLoading(true);
-      try {
-        const [nextKpis, nextGenres, nextLanguages] = await Promise.all([
-          apiRequest<Kpis>('/stats/kpis'),
-          apiRequest<DataResponse<Genre[]>>('/stats/genres?sortBy=movieCount'),
-          apiRequest<DataResponse<Language[]>>('/stats/languages?sortBy=wellRatedCount&limit=30'),
-        ]);
-        if (active) {
-          setKpis(nextKpis);
-          setGenres(nextGenres.data);
-          setLanguages(nextLanguages.data);
-          setError('');
-        }
-      } catch (e) {
-        if (active) setError(e instanceof Error ? e.message : 'Impossible de charger les statistiques.');
-      } finally {
-        if (active) setLoading(false);
-      }
-    }
-    void load();
+    setLoading(true); setError('');
+    Promise.all([
+      apiRequest<FilmKpis>('/stats/kpis'),
+      apiRequest<{ data: GenreStats[] }>('/stats/genres?sortBy=movieCount'),
+      apiRequest<{ data: LanguageStats[] }>('/stats/languages?sortBy=' + languageSort + '&minMovies=' + minMovies + '&limit=10'),
+      apiRequest<PopularityStats>('/stats/popularity-rating' + (genreFilter ? '?genre=' + encodeURIComponent(genreFilter) : '')),
+    ]).then(([k, g, l, p]) => {
+      if (!active) return;
+      setKpis(k); setGenres(g.data); setLanguages(l.data); setPopularity(p);
+    }).catch((err: unknown) => { if (active) setError(apiError(err)); })
+      .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, []);
+  }, [genreFilter, languageSort, minMovies]);
 
-  useEffect(() => {
-    let active = true;
-    setChartError('');
-    const params = new URLSearchParams();
-    if (genre) params.set('genre', genre);
-    const query = params.size ? '?' + params.toString() : '';
-    apiRequest<Popularity>('/stats/popularity-rating' + query)
-      .then(result => { if (active) setPopularity(result); })
-      .catch(e => { if (active) { setPopularity(null); setChartError(e instanceof Error ? e.message : 'Nuage indisponible.'); } });
-    return () => { active = false; };
-  }, [genre]);
-
-  const shownLanguages = langue ? languages.filter(l => l.language === langue) : languages.slice(0, 10);
-  const distribution = genres.slice(0, 12);
-  const ratings = [...genres].filter(g => g.averageRating !== null && g.ratedMovieCount > 0)
-    .sort((a, b) => (b.averageRating ?? 0) - (a.averageRating ?? 0)).slice(0, 12);
-  const languageNames = new Intl.DisplayNames(['fr'], { type: 'language' });
-  const formatDate = (value?: string) => value ? new Date(value).toLocaleString('fr-CA') : 'Non disponible';
+  const topGenres = [...genres].sort((a, b) => b.movieCount - a.movieCount).slice(0, 12);
+  const ratedGenres = [...genres].filter(x => x.averageRating != null).sort((a, b) => (b.averageRating ?? 0) - (a.averageRating ?? 0)).slice(0, 12);
+  const points = (popularity?.data ?? []).slice(0, 2000).filter(p => Number.isFinite(p.popularity) && Number.isFinite(p.voteAverage));
+  const maxPopularity = Math.max(0, ...points.map(p => p.popularity));
 
   return (
     <main className="dashboard">
       <section className="hero">
         <span className="eyebrow">MOVIEANALYTICS · DONNÉES RÉELLES</span>
         <h1>Le cinéma raconté<br /><span>par les données.</span></h1>
-        <p>Analyses du catalogue TMDB, calculées par le pipeline Bronze → Silver → Gold.</p>
-        <div className="hero-actions"><Link className="btn-primary" to="/catalogue">Explorer les films →</Link><a className="btn-secondary" href="#analyses">Voir les analyses</a></div>
+        <p>Explorez les données de films collectées et analysées par le pipeline MongoDB Bronze → Silver → Gold.</p>
+        <div className="hero-actions"><Link to="/catalogue" className="btn-primary">Explorer le catalogue</Link><a href="#analyses" className="btn-secondary">Voir les analyses</a></div>
       </section>
-      <section className="dashboard-section" aria-label="Indicateurs">
-        <div className="section-heading"><div><h2>Vue d’ensemble</h2><p>Résultats des collections Gold du backend.</p></div><span className="section-tag">Dernière mise à jour : {formatDate(kpis?.updatedAt)}</span></div>
-        {loading && <p>Chargement des statistiques…</p>}
-        {error && <p className="simple-error" role="alert">{error}. Vérifie que le backend fonctionne et que le pipeline Gold a été exécuté.</p>}
-        {kpis && <div className="kpi-grid">
-          <article className="kpi-card"><span className="kpi-icon">🎬</span><h3>Films analysés</h3><div className="kpi-value">{kpis.totalMovies.toLocaleString('fr-CA')}</div><p>Films présents dans Silver</p></article>
-          <article className="kpi-card"><span className="kpi-icon">⭐</span><h3>Note moyenne</h3><div className="kpi-value">{kpis.averageRating == null ? '—' : kpis.averageRating.toFixed(2) + '/10'}</div><p>{kpis.ratedMovies.toLocaleString('fr-CA')} films admissibles</p></article>
-          <article className="kpi-card"><span className="kpi-icon">🏆</span><h3>Genre dominant</h3><div className="kpi-value">{kpis.mostRepresentedGenre ?? '—'}</div><p>Genre le plus représenté</p></article>
+
+      <section className="dashboard-section">
+        <div className="section-heading"><div><h2>Vue d'ensemble du catalogue</h2><p>Indicateurs Gold calculés par pandas et NumPy.</p></div><span className="section-tag">Mise à jour : {formatDate(kpis?.updatedAt)}</span></div>
+        {loading && <p role="status">Chargement des statistiques…</p>}
+        {error && <p role="alert" className="simple-error">Impossible de charger les données Gold : {error}. Vérifiez que le backend et le pipeline sont disponibles.</p>}
+        {!loading && !error && kpis && <div className="kpi-grid">
+          <article className="kpi-card"><span className="kpi-icon">🎬</span><h3>Films analysés</h3><div className="kpi-value">{kpis.totalMovies.toLocaleString('fr-CA')}</div><p>Films dans Silver</p></article>
+          <article className="kpi-card"><span className="kpi-icon">⭐</span><h3>Note moyenne</h3><div className="kpi-value">{kpis.averageRating == null ? '—' : kpis.averageRating.toFixed(2) + '/10'}</div><p>Films admissibles : {(kpis.ratedMovies ?? 0).toLocaleString('fr-CA')}</p></article>
+          <article className="kpi-card"><span className="kpi-icon">🏆</span><h3>Genre dominant</h3><div className="kpi-value">{kpis.mostRepresentedGenre ?? '—'}</div><p>Langue la mieux notée : {kpis.topRatedLanguage ?? '—'}</p></article>
         </div>}
       </section>
+
       <section id="analyses" className="dashboard-section">
-        <div className="section-heading"><div><h2>Les quatre questions d’analyse</h2><p>Graphiques calculés par le backend, sans films fictifs.</p></div></div>
+        <div className="section-heading"><div><h2>Quatre questions d'analyse</h2><p>Résultats précalculés par le backend, sans transférer la collection complète au navigateur.</p></div></div>
         <div className="filtres">
-          <label htmlFor="filtre-genre">Genre (Q4)
-            <select id="filtre-genre" value={genre} onChange={e => setGenre(e.target.value)}><option value="">Tous les genres</option>{genres.map(g => <option key={g.genre} value={g.genre}>{g.genre}</option>)}</select>
-          </label>
-          <label htmlFor="filtre-langue">Langue (Q2)
-            <select id="filtre-langue" value={langue} onChange={e => setLangue(e.target.value)}><option value="">Toutes les langues</option>{languages.map(l => <option key={l.language} value={l.language}>{languageNames.of(l.language) ?? l.language} ({l.language})</option>)}</select>
-          </label>
-          <button className="bouton-reinitialiser" type="button" onClick={() => { setGenre(''); setLangue(''); }}>Réinitialiser</button>
+          <label htmlFor="genre">Genre (Q4)<select id="genre" value={genreFilter} onChange={e => setGenreFilter(e.target.value)}><option value="">Tous les genres</option>{genres.map(g => <option key={g.genre} value={g.genre}>{g.genre}</option>)}</select></label>
+          <label htmlFor="langues">Classement des langues (Q2)<select id="langues" value={languageSort} onChange={e => setLanguageSort(e.target.value)}><option value="wellRatedCount">Films bien notés</option><option value="percentage">Pourcentage</option><option value="movieCount">Nombre total</option></select></label>
+          <label htmlFor="minimum">Films minimum par langue (Q2)<select id="minimum" value={minMovies} onChange={e => setMinMovies(Number(e.target.value))}><option value={0}>Aucun minimum</option><option value={50}>50 films</option><option value={100}>100 films</option><option value={500}>500 films</option></select></label>
+          <button className="bouton-reinitialiser" onClick={() => { setGenreFilter(''); setLanguageSort('wellRatedCount'); setMinMovies(100); }}>Réinitialiser</button>
         </div>
-        <p className="resultat-filtres">Les filtres s’appliquent seulement aux graphiques indiqués. Les seuils de votes sont précalculés dans Gold et ne sont pas modifiables depuis ces routes.</p>
-        <div className="charts-grid">
-          <article className="chart-card"><h3>Q1 — Répartition des genres</h3><p>Nombre de films par genre (un film peut appartenir à plusieurs genres).</p><div className="movie-chart"><Bar options={baseOptions} data={{labels:distribution.map(g => g.genre),datasets:[{label:'Films',data:distribution.map(g => g.movieCount),backgroundColor:'#20c9b0'}]}} /></div></article>
-          <article className="chart-card"><h3>Q2 — Films bien notés par langue</h3><p>Effectifs par langue. Les proportions reflètent le calcul Gold actuellement disponible.</p><div className="movie-chart"><Bar options={baseOptions} data={{labels:shownLanguages.map(l => l.language.toUpperCase()),datasets:[{label:'Films bien notés',data:shownLanguages.map(l => l.wellRatedCount),backgroundColor:'#20c9b0'}]}} /></div></article>
-          <article className="chart-card"><h3>Q3 — Notes moyennes par genre</h3><p>Films avec au moins {ratings[0]?.minVotes ?? 100} votes selon les paramètres Gold.</p><div className="movie-chart"><Bar options={{...baseOptions,scales:{...baseOptions.scales,y:{...baseOptions.scales.y,max:10}}}} data={{labels:ratings.map(g => g.genre),datasets:[{label:'Moyenne sur 10',data:ratings.map(g => g.averageRating),backgroundColor:'#60a5fa'}]}} /></div></article>
-          <article className="chart-card"><h3>Q4 — Popularité et note</h3><p>Nuage de points fourni par Gold; coefficients calculés sur l’ensemble des films admissibles.</p>{chartError && <p className="simple-error">{chartError}</p>}
-            {popularity && <><div className="movie-chart"><Scatter options={{responsive:true,maintainAspectRatio:false,scales:{x:{title:{display:true,text:'Popularité',color:'#aebdd2'},ticks:{color:'#aebdd2'}},y:{min:0,max:10,title:{display:true,text:'Note / 10',color:'#aebdd2'},ticks:{color:'#aebdd2'}}}}} data={{datasets:[{label:'Films',data:popularity.data.map(p => ({x:p.popularity,y:p.voteAverage})),backgroundColor:'#20c9b0',pointRadius:2}]}} /></div><p>Pearson : <strong>{popularity.correlation.pearson?.toFixed(3) ?? '—'}</strong> · Spearman : <strong>{popularity.correlation.spearman?.toFixed(3) ?? '—'}</strong> · n = {popularity.correlation.n.toLocaleString('fr-CA')}</p></>}
-          </article>
-        </div>
+        <p className="resultat-filtres">Les filtres agissent uniquement sur les graphiques indiqués. Les seuils de votes des calculs Gold sont fixés par le pipeline (généralement 100 votes pour Q3 et Q4), et ne sont pas recalculés dans le navigateur.</p>
+        {!loading && !error && <div className="charts-grid">
+          <article className="chart-card"><h3>Q1 · Genres les plus représentés</h3><p>Nombre de films par genre dans Silver.</p><div className="chart-canvas">{topGenres.length ? <Bar data={{labels:topGenres.map(g => g.genre),datasets:[{label:'Films',data:topGenres.map(g => g.movieCount),backgroundColor:barColors[0]}]}} options={chartOptions} /> : <p>Pas de données Gold.</p>}</div></article>
+          <article className="chart-card"><h3>Q2 · Langues des films bien notés</h3><p>Nombre de films bien notés par langue. Le pourcentage est aussi disponible dans les données Gold.</p><div className="chart-canvas">{languages.length ? <Bar data={{labels:languages.map(l => l.language),datasets:[{label:'Films bien notés',data:languages.map(l => l.wellRatedCount),backgroundColor:barColors[0]}]}} options={chartOptions} /> : <p>Aucune langue admissible.</p>}</div></article>
+          <article className="chart-card"><h3>Q3 · Meilleures notes par genre</h3><p>Note moyenne des films admissibles (sur 10).</p><div className="chart-canvas">{ratedGenres.length ? <Bar data={{labels:ratedGenres.map(g => g.genre),datasets:[{label:'Moyenne /10',data:ratedGenres.map(g => g.averageRating ?? 0),backgroundColor:barColors[1]}]}} options={{...chartOptions,scales:{...chartOptions.scales,y:{...chartOptions.scales.y,max:10}}}} /> : <p>Pas de données Gold.</p>}</div></article>
+          <article className="chart-card"><h3>Q4 · Popularité et note</h3><p>Corrélation calculée côté backend sur {popularity?.correlation.n.toLocaleString('fr-CA') ?? '—'} films.</p><p>Pearson : <strong>{popularity?.correlation.pearson?.toFixed(3) ?? '—'}</strong> · Spearman : <strong>{popularity?.correlation.spearman?.toFixed(3) ?? '—'}</strong></p><div className="chart-canvas">{points.length ? <Scatter data={{datasets:[{label:'Films échantillonnés',data:points.map(p => ({x:p.popularity,y:p.voteAverage})),pointRadius:2,backgroundColor:barColors[0]}]}} options={{...chartOptions,scales:{x:{type:'linear',min:0,max:Math.ceil(maxPopularity)||1,ticks:{color:'#94a3b8'}},y:{min:0,max:10,ticks:{color:'#94a3b8'}}}}} /> : <p>Aucun point.</p>}</div></article>
+        </div>}
       </section>
     </main>
   );
