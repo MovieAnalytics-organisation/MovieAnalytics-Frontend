@@ -37,7 +37,7 @@ export default function DashboardPage() {
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
+    void Promise.resolve().then(() => { if (active) setLoading(true); });
     Promise.all([
       apiRequest<FilmKpis>('/stats/kpis'),
       apiRequest<{ data: GenreStats[]; updatedAt: string }>('/stats/genres?sortBy=movieCount'),
