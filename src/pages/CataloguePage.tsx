@@ -26,7 +26,7 @@ export default function CataloguePage() {
     if (motCle) params.set('q',motCle);
     if (genre) params.set('genre',genre);
     if (langue) params.set('language',langue);
-    setChargement(true);
+    void Promise.resolve().then(() => { if (actif) setChargement(true); });
     apiRequest<Paginated<Movie>>('/movies?' + params)
       .then(data => { if (actif) { setResultat(data); setErreur(''); } })
       .catch(e => { if (actif) { setErreur(apiError(e)); setResultat(null); } })
