@@ -35,7 +35,7 @@ export default function CataloguePage() {
   }, [page,motCle,genre,langue]);
 
   function chercher(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault(); setPage(1); setMotCle(recherche.trim());
+    e.preventDefault(); setChargement(true); setPage(1); setMotCle(recherche.trim());
   }
 
   return <main className="simple-page catalogue-page">
@@ -43,10 +43,10 @@ export default function CataloguePage() {
     <p>Consultez les films réels de la collection Silver, avec filtres et pagination côté serveur.</p>
     <form className="simple-filters" onSubmit={chercher}>
       <input aria-label="Rechercher un titre" placeholder="Titre du film" value={recherche} onChange={e=>setRecherche(e.target.value)}/>
-      <select aria-label="Genre" value={genre} onChange={e=>{setGenre(e.target.value);setPage(1);}}>
+      <select aria-label="Genre" value={genre} onChange={e=>{setChargement(true);setGenre(e.target.value);setPage(1);}}>
         <option value="">Tous les genres</option>{genres.map(g=><option key={g} value={g}>{g}</option>)}
       </select>
-      <select aria-label="Langue" value={langue} onChange={e=>{setLangue(e.target.value);setPage(1);}}>
+      <select aria-label="Langue" value={langue} onChange={e=>{setChargement(true);setLangue(e.target.value);setPage(1);}}>
         <option value="">Toutes les langues</option>{langues.map(([code,label])=><option key={code} value={code}>{label}</option>)}
       </select>
       <button type="submit" className="simple-button">Rechercher</button>
@@ -73,9 +73,9 @@ export default function CataloguePage() {
       </table>
     </div>}
     {!chargement && !erreur && (resultat?.meta.totalPages ?? 0) > 1 && <div className="simple-pagination">
-      <button type="button" disabled={page <= 1} onClick={()=>setPage(p=>Math.max(1,p-1))}>Précédent</button>
+      <button type="button" disabled={page <= 1} onClick={()=>{setChargement(true);setPage(p=>Math.max(1,p-1));}}>Précédent</button>
       <span>Page {page} sur {resultat?.meta.totalPages}</span>
-      <button type="button" disabled={page >= (resultat?.meta.totalPages ?? 0)} onClick={()=>setPage(p=>p+1)}>Suivant</button>
+      <button type="button" disabled={page >= (resultat?.meta.totalPages ?? 0)} onClick={()=>{setChargement(true);setPage(p=>p+1);}}>Suivant</button>
     </div>}
   </main>;
 }
