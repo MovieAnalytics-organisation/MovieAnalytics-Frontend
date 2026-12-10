@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { apiRequest, enregistrerToken } from '../services/api';
+import type { CurrentUser } from '../services/api';
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -38,7 +39,12 @@ export default function LoginPage() {
       }
 
       enregistrerToken(reponse.accessToken);
-      navigate('/');
+      try {
+        const profil = await apiRequest<CurrentUser>('/users/me');
+        navigate(profil.role === 'admin' ? '/admin' : '/', { replace: true });
+      } catch {
+        navigate('/', { replace: true });
+      }
     } catch {
       setErreur(
         'Connexion impossible. Vérifiez vos identifiants ou le serveur.'
