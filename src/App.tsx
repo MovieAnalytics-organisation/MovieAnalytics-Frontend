@@ -8,6 +8,7 @@ import RegisterPage from './pages/RegisterPage';
 import CreditsPage from './pages/CreditsPage';
 import AdminPage from './pages/AdminPage';
 import AdminMoviesPage from './pages/AdminMoviesPage';
+import AdminPipelinePage from './pages/AdminPipelinePage';
 import { apiRequest, obtenirToken, supprimerToken } from './services/api';
 import type { CurrentUser } from './services/api';
 import './pages/pages.css';
@@ -81,6 +82,7 @@ export default function App() {
     <Route path="/credits" element={<CreditsPage />} />
     <Route path="/admin" element={<RequireAdmin><AdminPage /></RequireAdmin>} />
     <Route path="/admin/films" element={<RequireAdmin><AdminMoviesPage /></RequireAdmin>} />
+    <Route path="/admin/pipeline" element={<RequireAdmin><AdminPipelinePage /></RequireAdmin>} />
     <Route path="*" element={<main><h2>Page introuvable</h2><Link to="/">Accueil</Link></main>} />
   </Routes></BrowserRouter>;
 }

@@ -12,6 +12,7 @@ export const adminApi = {
     apiRequest<Paginated<PipelineRun>>('/admin/pipeline/runs?page=' + page + '&limit=' + limit),
   run: (id: string) => apiRequest<PipelineRun>('/admin/pipeline/runs/' + encodeURIComponent(id)),
   start: () => apiRequest<{ id: string; status: string; startedAt: string }>('/admin/pipeline/run', { method: 'POST' }),
+  startQuick: () => apiRequest<{ id: string; status: string; startedAt: string }>('/admin/pipeline/run/quick', { method: 'POST' }),
   movies: (page: number, q: string) => {
     const params = new URLSearchParams({ page: String(page), limit: '12' });
     if (q.trim()) params.set('q', q.trim());

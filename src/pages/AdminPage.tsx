@@ -50,9 +50,7 @@ export default function AdminPage() {
   const [pages, setPages] = useState(1);
   const [filter, setFilter] = useState<Status>('all');
   const [selected, setSelected] = useState<PipelineRun | null>(null);
-  const [starting, setStarting] = useState(false);
   const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -95,21 +93,6 @@ export default function AdminPage() {
     return () => { active = false; window.clearInterval(interval); };
   }, [authorized, page, filter]);
 
-  const launch = async () => {
-    if (starting || runs.some(run => run.status === 'running')) return;
-    setStarting(true); setError(''); setNotice('');
-    try {
-      await apiRequest('/admin/pipeline/run', { method: 'POST' });
-      setNotice('Pipeline démarré. Actualisation automatique toutes les 10 secondes.');
-      const [summary, history] = await Promise.all([
-        apiRequest<AdminStats>('/admin/stats'),
-        apiRequest<Paginated<PipelineRun>>('/admin/pipeline/runs?page=1&limit=50'),
-      ]);
-      setStats(summary); setRuns(history.data); setFilter('all'); setPage(1);
-    } catch (err) { setError('Lancement impossible : ' + apiError(err)); }
-    finally { setStarting(false); }
-  };
-
   const daily = buildDailySeries(runs);
   const completed = runs.filter(r => r.durationMs != null && r.status !== 'running').slice().reverse();
   const volumeRuns = runs.filter(r => r.counts != null).slice().reverse();
@@ -140,10 +123,9 @@ export default function AdminPage() {
     <main className="admin-container">
       <div className="admin-heading">
         <div><span className="eyebrow">MOVIEANALYTICS / ADMIN</span><h1>Tableau de bord administrateur</h1><p>Suivi des traitements et de la collecte des données.</p></div>
-        <div className="admin-heading-actions"><Link className="admin-secondary-button" to="/admin/films">Gérer les films</Link><button className="admin-primary-button" onClick={() => void launch()} disabled={starting || runs.some(r => r.status === 'running')}>{starting ? 'Lancement…' : 'Lancer le pipeline'}</button></div>
+        <div className="admin-heading-actions"><Link className="admin-secondary-button" to="/admin/films">Gérer les films</Link><Link className="admin-primary-button" to="/admin/pipeline">Gérer le pipeline</Link></div>
       </div>
       {error && <p className="admin-alert" role="alert">{error}</p>}
-      {notice && <p className="admin-success" role="status">{notice}</p>}
       <section className="admin-kpis" aria-label="Indicateurs de fonctionnement">
         <article><span>Exécutions</span><strong>{number(stats?.totalRuns)}</strong></article>
         <article><span>Taux de réussite</span><strong>{stats?.successRate == null ? '—' : (stats.successRate * 100).toFixed(1) + ' %'}</strong></article>
