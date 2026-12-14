@@ -19,6 +19,8 @@ type MovieForm = {
 };
 const empty: MovieForm = { tmdbId: '', title: '', releaseDate: '', genres: '', language: '', voteAverage: '', voteCount: '', popularity: '', posterPath: '' };
 
+const genres = ['Action', 'Aventure', 'Animation', 'Comédie', 'Documentaire', 'Drame', 'Horreur', 'Science-Fiction', 'Thriller'];
+
 export default function AdminMoviesPage() {
   const navigate = useNavigate();
   const [authorized, setAuthorized] = useState(false);
@@ -27,6 +29,7 @@ export default function AdminMoviesPage() {
   const [totalPages, setTotalPages] = useState(1);
   const [query, setQuery] = useState('');
   const [submitted, setSubmitted] = useState('');
+  const [genre, setGenre] = useState('');
   const [form, setForm] = useState<MovieForm>(empty);
   const [editing, setEditing] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
@@ -55,6 +58,7 @@ export default function AdminMoviesPage() {
     let active = true;
     const params = new URLSearchParams({ page: String(page), limit: '10' });
     if (submitted) params.set('q', submitted);
+    if (genre) params.set('genre', genre);
     apiRequest<Paginated<Movie>>('/movies?' + params)
       .then(response => {
         if (!active) return;
@@ -64,7 +68,7 @@ export default function AdminMoviesPage() {
         setError('');
       }).catch(err => { if (active) setError('Chargement impossible : ' + apiError(err)); });
     return () => { active = false; };
-  }, [authorized, page, submitted, reload]);
+  }, [authorized, page, submitted, genre, reload]);
 
   function startEdit(movie: Movie) {
     setEditing(movie.tmdbId);
@@ -144,7 +148,14 @@ export default function AdminMoviesPage() {
       </section>
       <section className="admin-card">
         <div className="admin-section-heading"><div><h2>Catalogue</h2><p>Dernière mise à jour : {formatDate(updatedAt)}</p></div></div>
-        <form className="admin-search" onSubmit={e => { e.preventDefault(); setPage(1); setSubmitted(query.trim()); }}><input aria-label="Rechercher un film" placeholder="Rechercher un titre..." value={query} onChange={e => setQuery(e.target.value)} /><button className="admin-secondary-button">Rechercher</button></form>
+        <form className="admin-search" onSubmit={e => { e.preventDefault(); setPage(1); setSubmitted(query.trim()); }}>
+          <input aria-label="Rechercher un film" placeholder="Rechercher un titre..." value={query} onChange={e => setQuery(e.target.value)} />
+          <select aria-label="Filtrer par genre" value={genre} onChange={e => { setGenre(e.target.value); setPage(1); }}>
+            <option value="">Tous les genres</option>
+            {genres.map(g => <option key={g} value={g}>{g}</option>)}
+          </select>
+          <button type="submit" className="admin-secondary-button">Rechercher</button>
+        </form>
         <div className="admin-table-scroll"><table className="admin-table"><thead><tr><th>ID</th><th>Titre</th><th>Genres</th><th>Note</th><th>Actions</th></tr></thead><tbody>{movies.map(movie => <tr key={movie.tmdbId}><td>{movie.tmdbId}</td><td><Link to={'/movies/' + movie.tmdbId}>{movie.title}</Link></td><td>{movie.genres?.join(', ') || '—'}</td><td>{movie.voteAverage?.toFixed(1) ?? '—'}</td><td><button className="admin-link-button" type="button" onClick={() => startEdit(movie)}>Modifier</button><button className="admin-link-button admin-danger" disabled={busy} type="button" onClick={() => void remove(movie)}>Supprimer</button></td></tr>)}</tbody></table>{!movies.length && <p>Aucun film trouvé.</p>}</div>
         <div className="admin-pagination"><button disabled={page === 1} onClick={() => setPage(page - 1)}>Précédent</button><span>Page {page} / {totalPages}</span><button disabled={page >= totalPages} onClick={() => setPage(page + 1)}>Suivant</button></div>
       </section>
