@@ -24,9 +24,9 @@
 .admin-pagination button{font:inherit;padding:9px 14px;background:#263850;border:1px solid #48617c;border-radius:8px;color:white;cursor:pointer}
 .admin-pagination button:disabled{opacity:.45;cursor:not-allowed}
 .admin-section-heading label{display:flex;align-items:center;gap:8px}
-.admin-section-heading select,.admin-form input,.admin-search input{background:#111d2d;color:white;border:1px solid #40516a;padding:11px;border-radius:8px;font:inherit}
+.admin-section-heading select,.admin-form input,.admin-search input,.admin-search select{background:#111d2d;color:white;border:1px solid #40516a;padding:11px;border-radius:8px;font:inherit}
 .admin-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin-top:18px}
 .admin-form label{display:flex;flex-direction:column;gap:8px;color:#cbd9e8;font-size:14px}
 .admin-form .admin-actions{grid-column:1/-1}
-.admin-search{display:flex;gap:10px;margin-top:15px}.admin-search input{flex:1;min-width:0}
+.admin-search{display:flex;flex-wrap:wrap;gap:10px;margin-top:15px}.admin-search input{flex:1;min-width:0}.admin-search select{max-width:100%}
 @media(max-width:780px){.admin-kpis,.admin-charts,.admin-form{grid-template-columns:1fr}.admin-container{padding:25px 16px}.admin-card{padding:16px}}
