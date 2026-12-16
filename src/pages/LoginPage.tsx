@@ -1,68 +1,112 @@
+
 import { useState } from 'react';
-import type { SubmitEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { apiRequest, TOKEN_KEY } from '../services/api';
+import { apiRequest, enregistrerToken } from '../services/api';
+import type { CurrentUser } from '../services/api';
 
 export default function LoginPage() {
-    const navigate = useNavigate();
-    const [email, setEmail] = useState('');
-    const [password, setPassword] = useState('');
-    const [erreur, setErreur] = useState('');
-    const [chargement, setChargement] = useState(false);
+  const navigate = useNavigate();
 
-    async function seConnecter(event: SubmitEvent<HTMLFormElement>) {
-        event.preventDefault();
-        setErreur('');
-        setChargement(true);
+  const [email, setEmail] = useState('');
+  const [motDePasse, setMotDePasse] = useState('');
+  const [erreur, setErreur] = useState('');
+  const [chargement, setChargement] = useState(false);
 
-        try {
-            const resultat = await apiRequest<{ accessToken: string }>('/auth/tokens', {
-                method: 'POST',
-                body: JSON.stringify({ email, password }),
-            });
+  async function seConnecter() {
+    setErreur('');
 
-            if (!resultat.accessToken) throw new Error('Jeton manquant');
-            sessionStorage.setItem(TOKEN_KEY, resultat.accessToken);
-            navigate('/');
-        } catch {
-            setErreur('Connexion impossible. Vérifie tes informations et le serveur.');
-        } finally {
-            setChargement(false);
-        }
+    if (email.trim() === '' || motDePasse === '') {
+      setErreur('Veuillez remplir tous les champs.');
+      return;
     }
 
-    return (
-        <main className="simple-page">
-            <div className="simple-card">
-                <h1>Connexion</h1>
-                <p>Connectez-vous à votre compte MovieAnalytics.</p>
+    setChargement(true);
 
-                <form className="simple-form" onSubmit={seConnecter}>
-                    <label>Adresse courriel</label>
-                    <input
-                        type="email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        required
-                    />
+    try {
+      const reponse = await apiRequest<{ accessToken: string }>(
+        '/auth/tokens',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            email: email.trim(),
+            password: motDePasse,
+          }),
+        }
+      );
 
-                    <label>Mot de passe</label>
-                    <input
-                        type="password"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        required
-                    />
+      if (!reponse.accessToken) {
+        throw new Error('Token manquant');
+      }
 
-                    {erreur && <p className="simple-error">{erreur}</p>}
+      enregistrerToken(reponse.accessToken);
+      try {
+        const profil = await apiRequest<CurrentUser>('/users/me');
+        navigate(profil.role === 'admin' ? '/admin' : '/', { replace: true });
+      } catch {
+        navigate('/', { replace: true });
+      }
+    } catch {
+      setErreur(
+        'Connexion impossible. Vérifiez vos identifiants ou le serveur.'
+      );
+    } finally {
+      setChargement(false);
+    }
+  }
 
-                    <button className="simple-button" disabled={chargement}>
-                        {chargement ? 'Connexion...' : 'Se connecter'}
-                    </button>
-                </form>
+  return (
+    <main className="simple-page">
+      <div className="simple-card">
+        <h1>Connexion</h1>
+        <p>Connectez-vous à votre compte MovieAnalytics.</p>
 
-                <p>Pas encore de compte ? <Link to="/register">S'inscrire</Link></p>
-            </div>
-        </main>
-    );
+        <form
+          className="simple-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            seConnecter();
+          }}
+        >
+          <label htmlFor="email">Adresse courriel</label>
+          <input
+            id="email"
+            type="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            placeholder="exemple@courriel.com"
+            required
+          />
+
+          <label htmlFor="password">Mot de passe</label>
+          <input
+            id="password"
+            type="password"
+            value={motDePasse}
+            onChange={(event) => setMotDePasse(event.target.value)}
+            placeholder="Votre mot de passe"
+            required
+          />
+
+          {erreur !== '' && (
+            <p role="alert" style={{ color: '#ff8a8a' }}>
+              {erreur}
+            </p>
+          )}
+
+          <button
+            className="simple-button"
+            type="submit"
+            disabled={chargement}
+          >
+            {chargement ? 'Connexion...' : 'Se connecter'}
+          </button>
+        </form>
+
+        <p>
+          Pas encore de compte ?{' '}
+          <Link to="/register">S'inscrire</Link>
+        </p>
+      </div>
+    </main>
+  );
 }
